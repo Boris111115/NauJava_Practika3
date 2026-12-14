@@ -1,6 +1,7 @@
 package ru.boris.naujava.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.List;
 
 @Entity
@@ -23,6 +24,7 @@ public class MedicalStaff {
     @Column
     private String phone;
 
+    @JsonIgnore
     @OneToMany(mappedBy = "medicalStaff")
     private List<PatientTransfer> transfers;
 
