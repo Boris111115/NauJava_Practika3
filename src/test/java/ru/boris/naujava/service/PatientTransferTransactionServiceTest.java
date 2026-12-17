@@ -3,6 +3,7 @@ package ru.boris.naujava.service;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 import ru.boris.naujava.entity.PatientTransfer;
 import ru.boris.naujava.repository.HospitalRepository;
@@ -13,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @SpringBootTest(properties = "app.console.enabled=false")
+@ActiveProfiles("test")
 @Transactional
 class PatientTransferTransactionServiceTest {
 

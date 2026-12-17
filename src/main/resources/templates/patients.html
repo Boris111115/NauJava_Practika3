@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Пациенты — СМП</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">+</div>
+            <div>
+                <strong>СМП Контроль</strong>
+                <small>Система учёта передач</small>
+            </div>
+        </div>
+
+        <div class="menu-label">МЕНЮ</div>
+
+        <a class="nav-link active" th:href="@{/patients/view}">
+            <span>▦</span> Пациенты
+        </a>
+
+        <div class="sidebar-bottom">
+            <div class="user-info">
+                <div class="avatar">С</div>
+                <div>
+                    <strong>Пользователь</strong>
+                    <small>Система СМП</small>
+                </div>
+            </div>
+
+            <form th:action="@{/logout}" method="post">
+                <button class="logout-button" type="submit">
+                    Выйти из системы
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <span class="breadcrumb">Главная / Пациенты</span>
+                <h1>Пациенты</h1>
+            </div>
+            <div class="topbar-label">Система контроля передачи пациентов</div>
+        </header>
+
+        <section class="content">
+
+            <div class="welcome">
+                <div>
+                    <h2>Учёт пациентов</h2>
+                    <p>Просмотр и управление информацией о пациентах.</p>
+                </div>
+                <a class="button button-primary" th:href="@{/patients/new}">
+                    + Добавить пациента
+                </a>
+            </div>
+
+            <div th:if="${success}" class="alert alert-success"
+                 th:text="${success}"></div>
+            <div th:if="${error}" class="alert alert-error"
+                 th:text="${error}"></div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span>Всего пациентов</span>
+                    <strong th:text="${totalPatients}">0</strong>
+                    <small>Записей в системе</small>
+                </div>
+                <div class="stat-card">
+                    <span>Результаты поиска</span>
+                    <strong th:text="${#lists.size(patients)}">0</strong>
+                    <small>Отображается сейчас</small>
+                </div>
+            </div>
+
+            <section class="panel">
+                <div class="panel-header">
+                    <div>
+                        <h3>Список пациентов</h3>
+                        <p>Информация о зарегистрированных пациентах</p>
+                    </div>
+                </div>
+
+                <form class="search-form" th:action="@{/patients/view}" method="get">
+                    <input type="text" name="q"
+                           placeholder="Поиск по ФИО..."
+                           th:value="${search}">
+                    <button class="button button-secondary" type="submit">
+                        Найти
+                    </button>
+                    <a class="button button-light" th:href="@{/patients/view}">
+                        Сбросить
+                    </a>
+                </form>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>ФИО</th>
+                            <th>Дата рождения</th>
+                            <th>Номер страховки</th>
+                            <th>Группа крови</th>
+                            <th>Действия</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        <tr th:each="patient : ${patients}">
+                            <td th:text="${patient.id}"></td>
+                            <td class="patient-name" th:text="${patient.fullName}"></td>
+                            <td th:text="${patient.birthDate != null ? patient.birthDate : '—'}"></td>
+                            <td th:text="${patient.insuranceNumber != null ? patient.insuranceNumber : '—'}"></td>
+                            <td>
+                                <span class="blood-type"
+                                      th:text="${patient.bloodType != null ? patient.bloodType : '—'}"></span>
+                            </td>
+                            <td>
+                                <div class="actions">
+                                    <a class="action-link"
+                                       th:href="@{/patients/{id}/edit(id=${patient.id})}">
+                                        Изменить
+                                    </a>
+
+                                    <form th:action="@{/patients/{id}/delete(id=${patient.id})}"
+                                          method="post"
+                                          onsubmit="return confirm('Удалить этого пациента?')">
+                                        <button class="action-delete" type="submit">
+                                            Удалить
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(patients)}">
+                            <td colspan="6" class="empty-state">
+                                Пациенты не найдены
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="table-footer">
+                    Найдено записей: <strong th:text="${#lists.size(patients)}">0</strong>
+                </div>
+            </section>
+
+        </section>
+    </main>
+</div>
+
+</body>
+</html>

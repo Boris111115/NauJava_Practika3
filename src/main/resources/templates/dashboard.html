@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Панель управления — СМП Контроль</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}">
+  <meta name="csrf-token" th:content="${_csrf.token}"><meta name="csrf-header" th:content="${_csrf.headerName}">
+</head>
+<body class="app-shell">
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-icon">+</div><div><strong>СМП Контроль</strong><small>Передача пациентов</small></div></div>
+    <div class="menu-label">РАБОЧЕЕ МЕСТО</div>
+    <button class="nav-link active" data-view="overview"><span>▦</span> Обзор</button>
+    <button class="nav-link" data-view="patients"><span>♙</span> Пациенты</button>
+    <button class="nav-link" data-view="transfers"><span>⇄</span> Передачи пациентов</button>
+    <div class="menu-label menu-spacer">СПРАВОЧНИКИ</div>
+    <button class="nav-link" data-view="hospitals"><span>✚</span> Больницы</button>
+    <button class="nav-link" data-view="teams"><span>🚑</span> Бригады СМП</button>
+    <button class="nav-link" data-view="staff"><span>⚕</span> Медперсонал</button>
+    <div class="menu-label menu-spacer">АНАЛИТИКА</div>
+    <button class="nav-link" data-view="reports"><span>▤</span> Отчёты</button>
+    <div class="sidebar-bottom"><div class="user-info"><div class="avatar">С</div><div><strong>Рабочая сессия</strong><small>Авторизованный пользователь</small></div></div><form th:action="@{/logout}" method="post"><button class="logout-button" type="submit">Выйти из системы</button></form></div>
+  </aside>
+  <main class="main-content">
+    <header class="topbar"><div><span class="breadcrumb">Система / <span id="crumb">Обзор</span></span><h1 id="page-title">Обзор системы</h1></div><div class="topbar-right"><span class="live-dot"></span><span>Подключение к базе данных</span><button class="button button-light" id="refresh-btn">↻ Обновить</button></div></header>
+    <section class="content">
+      <div id="toast" class="toast" role="status"></div>
+      <section class="view active" id="view-overview">
+        <div class="welcome"><div><h2>Рабочая панель</h2><p>Сводная информация о пациентах и передаче в стационары.</p></div><button class="button button-primary" data-action="new-transfer">＋ Новая передача</button></div>
+        <div class="stats-grid stats-four"><article class="stat-card"><span>Пациенты</span><strong id="stat-patients">—</strong><small>Всего зарегистрировано</small></article><article class="stat-card"><span>Передачи</span><strong id="stat-transfers">—</strong><small>Всего записей</small></article><article class="stat-card"><span>Больницы</span><strong id="stat-hospitals">—</strong><small>В справочнике</small></article><article class="stat-card"><span>Бригады СМП</span><strong id="stat-teams">—</strong><small>В справочнике</small></article></div>
+        <div class="dashboard-grid"><section class="panel"><div class="panel-header"><div><h3>Последние передачи</h3><p>Недавно зарегистрированные случаи</p></div><button class="text-button" data-view="transfers">Все передачи →</button></div><div class="table-wrapper"><table><thead><tr><th>ID</th><th>Пациент</th><th>Больница</th><th>Статус</th><th>Время</th></tr></thead><tbody id="recent-transfers"></tbody></table></div></section><section class="panel quick-panel"><div class="panel-header"><div><h3>Быстрые действия</h3><p>Основные операции системы</p></div></div><button class="quick-action" data-view="patients"><span>♙</span><span><b>Добавить пациента</b><small>Регистрация карточки пациента</small></span><i>→</i></button><button class="quick-action" data-action="new-transfer"><span>⇄</span><span><b>Оформить передачу</b><small>Передача пациента в стационар</small></span><i>→</i></button><button class="quick-action" data-view="reports"><span>▤</span><span><b>Сформировать отчёт</b><small>Статистика и результаты</small></span><i>→</i></button></section></div>
+      </section>
+      <section class="view" id="view-patients"><div class="section-toolbar"><div><h2>Пациенты</h2><p>Карточки пациентов и медицинские данные</p></div><button class="button button-primary" data-action="new-patient">＋ Добавить пациента</button></div><div class="panel"><div class="filter-row"><input id="patient-search" placeholder="Поиск по ФИО, страховке или группе крови"><span id="patients-count" class="muted"></span></div><div class="table-wrapper"><table><thead><tr><th>ID</th><th>ФИО</th><th>Дата рождения</th><th>Полис</th><th>Группа крови</th><th></th></tr></thead><tbody id="patients-table"></tbody></table></div></div></section>
+      <section class="view" id="view-transfers"><div class="section-toolbar"><div><h2>Передачи пациентов</h2><p>Управление передачами из бригад СМП в стационары</p></div><div class="toolbar-actions"><button class="button button-light" data-action="new-transfer-hospital">＋ Передача в новую больницу</button><button class="button button-primary" data-action="new-transfer">＋ Оформить передачу</button></div></div><div class="panel"><div class="filter-row"><input id="transfer-search" placeholder="Поиск по пациенту, больнице или статусу"><select id="transfer-status"><option value="">Все статусы</option><option>Создана</option><option>В пути</option><option>Передан</option><option>Завершена</option><option>Отменена</option></select><span id="transfers-count" class="muted"></span></div><div class="table-wrapper"><table><thead><tr><th>ID</th><th>ID пациента</th><th>Автомобиль</th><th>Больница</th><th>Статус</th><th>Время, мин</th><th>Контроль</th><th></th></tr></thead><tbody id="transfers-table"></tbody></table></div></div></section>
+      <section class="view" id="view-hospitals"><div class="section-toolbar"><div><h2>Больницы</h2><p>Справочник медицинских учреждений</p></div><button class="button button-primary" data-action="new-hospital">＋ Добавить больницу</button></div><div class="panel"><div class="filter-row"><input id="hospital-search" placeholder="Поиск по названию или специализации"></div><div class="table-wrapper"><table><thead><tr><th>ID</th><th>Название</th><th>Адрес</th><th>Телефон</th><th>Профиль</th><th></th></tr></thead><tbody id="hospitals-table"></tbody></table></div></div></section>
+      <section class="view" id="view-teams"><div class="section-toolbar"><div><h2>Бригады СМП</h2><p>Автомобили, смены и контактные данные бригад</p></div><button class="button button-primary" data-action="new-team">＋ Добавить бригаду</button></div><div class="panel"><div class="filter-row"><input id="team-search" placeholder="Поиск по коду, автомобилю или смене"></div><div class="table-wrapper"><table><thead><tr><th>ID</th><th>Код бригады</th><th>Автомобиль</th><th>Смена</th><th>Телефон</th><th></th></tr></thead><tbody id="teams-table"></tbody></table></div></div></section>
+      <section class="view" id="view-staff"><div class="section-toolbar"><div><h2>Медицинский персонал</h2><p>Сотрудники, участвующие в передаче пациентов</p></div><button class="button button-primary" data-action="new-staff">＋ Добавить сотрудника</button></div><div class="panel"><div class="filter-row"><input id="staff-search" placeholder="Поиск по ФИО или должности"></div><div class="table-wrapper"><table><thead><tr><th>ID</th><th>ФИО</th><th>Должность</th><th>Квалификация</th><th>Телефон</th><th></th></tr></thead><tbody id="staff-table"></tbody></table></div></div></section>
+      <section class="view" id="view-reports"><div class="section-toolbar"><div><h2>Отчёты и аналитика</h2><p>Асинхронное формирование статистического отчёта по системе</p></div><button class="button button-primary" id="create-report">＋ Сформировать отчёт</button></div><div class="report-info"><div class="report-icon">▤</div><div><b>Статистический отчёт</b><p>Содержит количество пользователей, сведения о передачах и время выполнения операций. Формирование выполняется в фоновом режиме.</p></div></div><div id="report-result" class="panel report-result"><div class="empty-state">Нажмите «Сформировать отчёт», чтобы создать новый отчёт.</div></div></section>
+    </section>
+  </main>
+</div>
+<div class="modal-backdrop" id="modal"><div class="modal-card"><div class="modal-head"><div><span class="eyebrow">СМП КОНТРОЛЬ</span><h2 id="modal-title">Новая запись</h2></div><button class="icon-button" id="modal-close" aria-label="Закрыть">×</button></div><form id="entity-form"><div id="modal-fields" class="modal-fields"></div><div class="modal-actions"><button type="button" class="button button-light" id="modal-cancel">Отмена</button><button type="submit" class="button button-primary">Сохранить</button></div></form></div></div>
+<script th:src="@{/js/dashboard.js}" defer></script>
+</body></html>
