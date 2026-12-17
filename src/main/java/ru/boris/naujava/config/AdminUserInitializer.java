@@ -7,37 +7,29 @@ import org.springframework.stereotype.Component;
 import ru.boris.naujava.entity.Role;
 import ru.boris.naujava.entity.User;
 import ru.boris.naujava.repository.UserRepository;
-
 import java.util.Set;
 
 @Component
 public class AdminUserInitializer implements CommandLineRunner {
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final String adminUsername;
-    private final String adminPassword;
+    private final UserRepository users;
+    private final PasswordEncoder encoder;
+    private final String username;
+    private final String password;
 
-    public AdminUserInitializer(UserRepository userRepository,
-                                PasswordEncoder passwordEncoder,
-                                @Value("${app.admin.username:admin}") String adminUsername,
-                                @Value("${app.admin.password:ChangeMe123!}") String adminPassword) {
-        this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
-        this.adminUsername = adminUsername;
-        this.adminPassword = adminPassword;
+    public AdminUserInitializer(UserRepository users, PasswordEncoder encoder,
+            @Value("${app.admin.username:admin}") String username,
+            @Value("${app.admin.password:ChangeMe123!}") String password) {
+        this.users = users; this.encoder = encoder; this.username = username; this.password = password;
     }
 
-    @Override
-    public void run(String... args) {
-        if (adminPassword == null || adminPassword.length() < 8) {
-            throw new IllegalStateException("app.admin.password должен содержать не менее 8 символов");
-        }
-        if (!userRepository.existsByUsername(adminUsername)) {
+    @Override public void run(String... args) {
+        if (password == null || password.length() < 8) throw new IllegalStateException("app.admin.password должен содержать не менее 8 символов");
+        if (!users.existsByUsername(username)) {
             User admin = new User();
-            admin.setUsername(adminUsername);
-            admin.setPassword(passwordEncoder.encode(adminPassword));
+            admin.setUsername(username);
+            admin.setPassword(encoder.encode(password));
             admin.setRoles(Set.of(Role.ADMIN));
-            userRepository.save(admin);
+            users.save(admin);
         }
     }
 }
