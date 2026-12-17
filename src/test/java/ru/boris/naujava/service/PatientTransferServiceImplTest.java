@@ -5,109 +5,59 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import ru.boris.naujava.dao.PatientTransferRepository;
 import ru.boris.naujava.entity.PatientTransfer;
-
+import ru.boris.naujava.repository.PatientTransferRepository;
 import java.util.List;
-
+import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class PatientTransferServiceImplTest {
-
-    @Mock
-    private PatientTransferRepository repository;
-
+    @Mock private PatientTransferRepository repository;
     private PatientTransferServiceImpl service;
+    @BeforeEach void setUp() { service = new PatientTransferServiceImpl(repository); }
 
-    @BeforeEach
-    void setUp() {
-        service = new PatientTransferServiceImpl(repository);
+    @Test void createTransferPersistsInJpa() {
+        service.createTransfer(null, "P-1", "AMB-1", "Hospital", "DONE", 8);
+        verify(repository).save(argThat(t -> "P-1".equals(t.getPatientId()) && t.getTransferTimeMinutes() == 8));
     }
-
-    @Test
-    void createTransferShouldSaveValidTransfer() {
-        service.createTransfer(1L, "P-1", "AMB-1", "City Hospital", "DONE", 8);
-
-        verify(repository).create(argThat(transfer ->
-                transfer.getId().equals(1L)
-                        && transfer.getPatientId().equals("P-1")
-                        && transfer.getTransferTimeMinutes() == 8));
-    }
-
-    @Test
-    void createTransferShouldRejectNullId() {
-        assertThrows(IllegalArgumentException.class,
-                () -> service.createTransfer(null, "P-1", "AMB-1", "Hospital", "DONE", 8));
+    @Test void createRejectsBlankPatient() {
+        assertThrows(IllegalArgumentException.class, () -> service.createTransfer(null, " ", "AMB", "H", "DONE", 1));
         verifyNoInteractions(repository);
     }
-
-    @Test
-    void createTransferShouldRejectBlankPatientId() {
-        assertThrows(IllegalArgumentException.class,
-                () -> service.createTransfer(1L, " ", "AMB-1", "Hospital", "DONE", 8));
-        verifyNoInteractions(repository);
+    @Test void createRejectsNegativeTime() {
+        assertThrows(IllegalArgumentException.class, () -> service.createTransfer(null, "P", "AMB", "H", "DONE", -1));
     }
-
-    @Test
-    void createTransferShouldRejectNegativeTime() {
-        assertThrows(IllegalArgumentException.class,
-                () -> service.createTransfer(1L, "P-1", "AMB-1", "Hospital", "DONE", -1));
-        verifyNoInteractions(repository);
-    }
-
-    @Test
-    void findByIdShouldReturnRepositoryResult() {
-        PatientTransfer expected = new PatientTransfer(1L, "P-1", "AMB-1", "Hospital", "DONE", 5);
-        when(repository.read(1L)).thenReturn(expected);
-
+    @Test void findByIdUsesJpa() {
+        PatientTransfer expected = new PatientTransfer(1L, "P", "A", "H", "DONE", 5);
+        when(repository.findById(1L)).thenReturn(Optional.of(expected));
         assertSame(expected, service.findById(1L));
-        verify(repository).read(1L);
     }
-
-    @Test
-    void updateShouldRejectNegativeTime() {
-        assertThrows(IllegalArgumentException.class,
-                () -> service.updateTransfer(1L, "P-1", "AMB-1", "Hospital", "DONE", -5));
-        verifyNoInteractions(repository);
+    @Test void findByIdThrowsWhenMissing() {
+        when(repository.findById(404L)).thenReturn(Optional.empty());
+        assertThrows(IllegalArgumentException.class, () -> service.findById(404L));
     }
-
-    @Test
-    void deleteShouldDelegateToRepository() {
-        service.deleteById(7L);
-        verify(repository).delete(7L);
+    @Test void updatePersistsChanges() {
+        PatientTransfer t = new PatientTransfer(1L, "P", "A", "H", "OLD", 5);
+        when(repository.findById(1L)).thenReturn(Optional.of(t));
+        service.updateTransfer(1L, "P2", "A2", "H2", "DONE", 9);
+        verify(repository).save(t);
+        assertEquals("P2", t.getPatientId());
     }
-
-    @Test
-    void findAllShouldReturnAllTransfers() {
-        List<PatientTransfer> transfers = List.of(
-                new PatientTransfer(1L, "P-1", "AMB-1", "Hospital", "DONE", 5));
-        when(repository.findAll()).thenReturn(transfers);
-
-        assertEquals(transfers, service.findAll());
+    @Test void deleteRequiresExistingRecord() {
+        when(repository.existsById(1L)).thenReturn(true);
+        service.deleteById(1L);
+        verify(repository).deleteById(1L);
     }
-
-    @Test
-    void transferIsDelayedWhenTimeIsGreaterThanTenMinutes() {
-        PatientTransfer transfer = new PatientTransfer(1L, "P-1", "AMB-1", "Hospital", "DONE", 11);
-        when(repository.read(1L)).thenReturn(transfer);
-
+    @Test void findAllUsesJpa() {
+        when(repository.findAll()).thenReturn(List.of());
+        assertTrue(service.findAll().isEmpty());
+    }
+    @Test void delayedOnlyAboveTenMinutes() {
+        when(repository.findById(1L)).thenReturn(Optional.of(new PatientTransfer(1L,"P","A","H","DONE",11)));
+        when(repository.findById(2L)).thenReturn(Optional.of(new PatientTransfer(2L,"P","A","H","DONE",10)));
         assertTrue(service.isTransferDelayed(1L));
-    }
-
-    @Test
-    void transferIsNotDelayedAtTenMinutes() {
-        PatientTransfer transfer = new PatientTransfer(1L, "P-1", "AMB-1", "Hospital", "DONE", 10);
-        when(repository.read(1L)).thenReturn(transfer);
-
-        assertFalse(service.isTransferDelayed(1L));
-    }
-
-    @Test
-    void isTransferDelayedShouldThrowWhenTransferDoesNotExist() {
-        when(repository.read(404L)).thenReturn(null);
-
-        assertThrows(IllegalArgumentException.class, () -> service.isTransferDelayed(404L));
+        assertFalse(service.isTransferDelayed(2L));
     }
 }

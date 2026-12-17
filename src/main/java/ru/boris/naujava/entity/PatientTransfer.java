@@ -2,6 +2,7 @@
 package ru.boris.naujava.entity;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "patient_transfers")
@@ -88,24 +89,35 @@ public class PatientTransfer {
         return transferTimeMinutes;
     }
 
-    @ManyToOne
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "patient_ref_id")
     private Patient patient;
 
-    @ManyToOne
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "ambulance_team_id")
     private AmbulanceTeam ambulanceTeam;
 
-    @ManyToOne
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "hospital_ref_id")
     private Hospital hospital;
 
-    @ManyToOne
+    @JsonIgnore
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "medical_staff_id")
     private MedicalStaff medicalStaff;
 
     public void setTransferTimeMinutes(int transferTimeMinutes) {
         this.transferTimeMinutes = transferTimeMinutes;
+    }
+
+    @PrePersist
+    @PreUpdate
+    private void validateTransferTime() {
+        if (transferTimeMinutes < 0) throw new IllegalArgumentException("Время передачи не может быть отрицательным");
+        if (status == null || status.isBlank()) throw new IllegalArgumentException("Статус передачи не может быть пустым");
     }
 
     @Override
